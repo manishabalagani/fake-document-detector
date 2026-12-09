@@ -1,7 +1,6 @@
 databases:
   - name: fdd-postgres
     plan: free
-    region: oregon
     databaseName: fdd
     user: fdd
     postgresMajorVersion: 16
@@ -13,7 +12,6 @@ services:
     dockerfilePath: ./ml-service/Dockerfile
     dockerContext: ./ml-service
     plan: free
-    region: oregon
     healthCheckPath: /health
     envVars:
       - key: PORT
@@ -26,7 +24,6 @@ services:
     buildCommand: npm install
     startCommand: npm start
     plan: free
-    region: oregon
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
