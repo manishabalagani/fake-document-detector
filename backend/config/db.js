@@ -3,13 +3,28 @@ require("dotenv").config();
 
 const isTest = process.env.NODE_ENV === "test";
 
-const sequelize = isTest
-    ? new Sequelize({
+let sequelize;
+
+if (isTest) {
+    sequelize = new Sequelize({
         dialect: "sqlite",
         storage: ":memory:",
         logging: false
-    })
-    : new Sequelize(
+    });
+} else if (process.env.DATABASE_URL) {
+    sequelize = new Sequelize(process.env.DATABASE_URL, {
+        dialect: "postgres",
+        protocol: "postgres",
+        logging: false,
+        dialectOptions: {
+            ssl: {
+                require: true,
+                rejectUnauthorized: false
+            }
+        }
+    });
+} else {
+    sequelize = new Sequelize(
         process.env.DB_NAME,
         process.env.DB_USER,
         process.env.DB_PASSWORD,
@@ -20,6 +35,7 @@ const sequelize = isTest
             logging: false
         }
     );
+}
 
 const connectDB = async () => {
     try {
