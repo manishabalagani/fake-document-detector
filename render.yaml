@@ -1,12 +1,12 @@
-services:
-  - type: pserv
-    name: fdd-postgres
+databases:
+  - name: fdd-postgres
     plan: free
     region: oregon
-    postgresMajorVersion: 16
     databaseName: fdd
-    databaseUser: fdd
+    user: fdd
+    postgresMajorVersion: 16
 
+services:
   - type: web
     name: fdd-ml-service
     runtime: docker
@@ -46,7 +46,7 @@ services:
     name: fdd-frontend
     runtime: static
     rootDir: frontend
-    buildCommand: "sh render-build.sh"
+    buildCommand: sh render-build.sh
     staticPublishPath: .
     plan: free
     region: oregon

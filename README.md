@@ -329,6 +329,17 @@ GitHub Actions runs the same suite on every push, plus `node --check` on every b
 
 The ML result and the rule score can disagree. That is useful: it shows when a document looks unusual visually but passes the field and metadata checks, or the opposite.
 
+## Deploying on Render
+
+The repository includes a [`render.yaml`](render.yaml) blueprint. It creates a PostgreSQL database, the Python ML service (Docker, with Poppler and Tesseract), the Node backend, and the static frontend.
+
+1. In the Render dashboard, choose **New > Blueprint** and point it at this repository.
+2. Set `ML_SERVICE_URL` on the backend service to the ML service URL, for example `https://fdd-ml-service.onrender.com`.
+3. Set `API_BASE_URL` on the frontend service to the backend URL plus `/api`, for example `https://fdd-backend.onrender.com/api`.
+4. Redeploy the backend and frontend after setting those values.
+
+The backend reads `DATABASE_URL` automatically, so no individual database variables are needed on Render.
+
 ## Limitations
 
 - **PDF only.** The analyzers work on rendered PDF pages. Image input is not supported end to end.
