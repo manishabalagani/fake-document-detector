@@ -49,7 +49,6 @@ services:
     buildCommand: sh render-build.sh
     staticPublishPath: .
     plan: free
-    region: oregon
     routes:
       - type: rewrite
         source: /*
