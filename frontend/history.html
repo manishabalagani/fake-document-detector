@@ -61,43 +61,43 @@
         <main class="dashboard-main">
 
             <!-- Header -->
-<header class="dashboard-header">
+            <header class="dashboard-header">
 
-    <div>
+                <div>
 
-        <h1>
-            Document History
-        </h1>
+                    <h1>
+                        Document History
+                    </h1>
 
-        <p>
-            View your previously analyzed documents.
-        </p>
+                    <p>
+                        View your previously analyzed documents.
+                    </p>
 
-    </div>
+                </div>
 
-    <div class="header-actions">
+                <div class="header-actions">
 
-        <!-- Dark Mode Toggle -->
-        <button
-            type="button"
-            class="theme-toggle"
-            id="themeToggle"
-            aria-label="Toggle dark mode"
-            title="Toggle dark mode"
-        >
-            🌙
-        </button>
+                    <!-- Dark Mode Toggle -->
+                    <button
+                        type="button"
+                        class="theme-toggle"
+                        id="themeToggle"
+                        aria-label="Toggle dark mode"
+                        title="Toggle dark mode"
+                    >
+                        🌙
+                    </button>
 
-        <a
-            href="upload.html"
-            class="btn btn-primary"
-        >
-            + Analyze Document
-        </a>
+                    <a
+                        href="upload.html"
+                        class="btn btn-primary"
+                    >
+                        + Analyze Document
+                    </a>
 
-    </div>
+                </div>
 
-</header>
+            </header>
 
 
             <!-- History Card -->
@@ -120,205 +120,18 @@
                 </div>
 
 
-                <!-- History List -->
-                <div class="history-list">
-
-
-                    <!-- Record 1 -->
-                    <div class="history-item">
-
-                        <div class="history-document">
-
-                            <div class="history-file-icon">
-                                📄
-                            </div>
-
-                            <div class="history-file-details">
-
-                                <h3>
-                                    nptl(payment).pdf
-                                </h3>
-
-                                <p>
-                                    PDF • 208.33 KB
-                                </p>
-
-                                <span>
-                                    Analyzed on 09 Aug 2026
-                                </span>
-
-                            </div>
-
-                        </div>
-
-
-                        <div class="history-result suspicious-result">
-
-                            <strong>
-                                78%
-                            </strong>
-
-                            <span>
-                                Suspicious
-                            </span>
-
-                        </div>
-
-
-                        <a
-                            href="result.html"
-                            class="history-view"
-                        >
-                            View
-                        </a>
-                        <button
-    type="button"
-    class="delete-history"
-    aria-label="Delete history item"
-    title="Delete analysis"
->
-    🗑️
-</button>
-
-                    </div>
-
-
-                    <!-- Record 2 -->
-                    <div class="history-item">
-
-                        <div class="history-document">
-
-                            <div class="history-file-icon">
-                                📄
-                            </div>
-
-                            <div class="history-file-details">
-
-                                <h3>
-                                    certificate.pdf
-                                </h3>
-
-                                <p>
-                                    PDF • 512.20 KB
-                                </p>
-
-                                <span>
-                                    Analyzed on 08 Aug 2026
-                                </span>
-
-                            </div>
-
-                        </div>
-
-
-                        <div class="history-result safe-result">
-
-                            <strong>
-                                18%
-                            </strong>
-
-                            <span>
-                                Low Risk
-                            </span>
-
-                        </div>
-
-
-                        <a
-                            href="result.html"
-                            class="history-view"
-                        >
-                            View
-                        </a>
-                        <button
-    type="button"
-    class="delete-history"
-    aria-label="Delete history item"
-    title="Delete analysis"
->
-    🗑️
-</button>
-
-                    </div>
-
-
-                    <!-- Record 3 -->
-                    <div class="history-item">
-
-                        <div class="history-document">
-
-                            <div class="history-file-icon">
-                                📄
-                            </div>
-
-                            <div class="history-file-details">
-
-                                <h3>
-                                    identity-document.jpg
-                                </h3>
-
-                                <p>
-                                    JPG • 1.24 MB
-                                </p>
-
-                                <span>
-                                    Analyzed on 07 Aug 2026
-                                </span>
-
-                            </div>
-
-                        </div>
-
-
-                        <div class="history-result suspicious-result">
-
-                            <strong>
-                                64%
-                            </strong>
-
-                            <span>
-                                Suspicious
-                            </span>
-
-                        </div>
-
-
-                        <a
-                            href="result.html"
-                            class="history-view"
-                        >
-                            View
-                        </a>
-                        <button
-    type="button"
-    class="delete-history"
-    aria-label="Delete history item"
-    title="Delete analysis"
->
-    🗑️
-</button>
-
-                    </div>
-
-
-                </div>
+                <!-- Filled from the backend -->
+                <div class="history-list" id="historyList"></div>
 
             </section>
 
+        </main>
 
-            <!-- Empty state note -->
-            <p class="history-note">
+    </div>
 
-                Analysis history will be connected to the backend
-                and database later.
-
-            </p>
-
-            </main>
-
-</div>
-
+<script src="js/api.js"></script>
 <script src="js/history.js"></script>
+<script src="js/session.js"></script>
 <script src="js/theme.js"></script>
 
 </body>

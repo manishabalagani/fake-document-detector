@@ -20,27 +20,18 @@ const storage = multer.diskStorage({
             Date.now() +
             "-" +
             Math.round(Math.random() * 1E9) +
-            path.extname(file.originalname);
+            path.extname(file.originalname).toLowerCase();
 
         cb(null, uniqueName);
     }
 });
 
 const fileFilter = (req, file, cb) => {
-    const allowedTypes = [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-    ];
-
-    if (allowedTypes.includes(file.mimetype)) {
-        cb(null, true);
-    } else {
-        cb(
-            new Error("Only PDF, JPG and PNG files are allowed"),
-            false
-        );
+    if (file.mimetype === "application/pdf") {
+        return cb(null, true);
     }
+
+    cb(new Error("Only PDF files are supported"), false);
 };
 
 const upload = multer({

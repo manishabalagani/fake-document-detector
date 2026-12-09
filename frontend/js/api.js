@@ -1,113 +1,230 @@
-// Backend base URL
+// =========================
+// Backend client
+// =========================
+//
+// The API base URL can be changed without editing this
+// file by setting window.API_BASE_URL before this script
+// loads, for example in a small config script.
+// =========================
+
 const API_BASE_URL =
-    "https://fake-document-detector-2.onrender.com/api";
+    window.API_BASE_URL ||
+    "http://127.0.0.1:3000/api";
+
+const TOKEN_KEY = "docAnalyzerToken";
+const USER_KEY = "docAnalyzerUser";
 
 
-// -------------------------
-// Register user
-// -------------------------
+// =========================
+// Session helpers
+// =========================
+
+function saveSession(token, user) {
+
+    localStorage.setItem(TOKEN_KEY, token);
+
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+
+function getToken() {
+
+    return localStorage.getItem(TOKEN_KEY);
+}
+
+
+function getCurrentUser() {
+
+    try {
+
+        return JSON.parse(localStorage.getItem(USER_KEY));
+
+    } catch (error) {
+
+        return null;
+    }
+}
+
+
+function clearSession() {
+
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+}
+
+
+function requireAuth() {
+
+    if (!getToken()) {
+
+        window.location.href = "login.html";
+
+        return false;
+    }
+
+    return true;
+}
+
+
+// =========================
+// Request helper
+// =========================
+
+async function apiRequest(endpoint, options = {}) {
+
+    const {
+        method = "GET",
+        body,
+        isForm = false
+    } = options;
+
+    const headers = {};
+
+    if (!isForm) {
+        headers["Content-Type"] = "application/json";
+    }
+
+    const token = getToken();
+
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(
+        `${API_BASE_URL}${endpoint}`,
+        {
+            method,
+            headers,
+            body: isForm
+                ? body
+                : body
+                    ? JSON.stringify(body)
+                    : undefined
+        }
+    );
+
+
+    const data = await response
+        .json()
+        .catch(() => ({}));
+
+
+    if (response.status === 401 && token) {
+
+        clearSession();
+
+        window.location.href = "login.html";
+
+        throw new Error("Your session expired. Please log in again.");
+    }
+
+
+    if (!response.ok) {
+
+        throw new Error(
+            data.message || "The request failed."
+        );
+    }
+
+
+    return data;
+}
+
+
+// =========================
+// Authentication
+// =========================
+
 async function registerUser(name, email, password) {
 
-    const response = await fetch(
-        `${API_BASE_URL}/auth/register`,
+    return apiRequest(
+        "/auth/register",
         {
             method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                name: name,
-                email: email,
-                password: password
-            })
+            body: { name, email, password }
         }
     );
-
-
-    const data = await response.json();
-
-
-    if (!response.ok) {
-
-        throw new Error(
-            data.message || "Registration failed"
-        );
-    }
-
-
-    return data;
 }
 
 
-// -------------------------
-// Login user
-// -------------------------
 async function loginUser(email, password) {
 
-    const response = await fetch(
-        `${API_BASE_URL}/auth/login`,
+    const data = await apiRequest(
+        "/auth/login",
         {
             method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                email: email,
-                password: password
-            })
+            body: { email, password }
         }
     );
 
-
-    const data = await response.json();
-
-
-    if (!response.ok) {
-
-        throw new Error(
-            data.message || "Login failed"
-        );
-    }
-
+    saveSession(data.token, data.user);
 
     return data;
 }
 
 
-// -------------------------
-// Analyze document
-// -------------------------
-async function analyzeDocument(file) {
+function logout() {
+
+    clearSession();
+
+    window.location.href = "index.html";
+}
+
+
+// =========================
+// Documents and analysis
+// =========================
+
+async function uploadDocument(file) {
 
     const formData = new FormData();
 
-    formData.append("file", file);
+    formData.append("document", file);
 
-
-    const response = await fetch(
-        `${API_BASE_URL}/analysis/analyze`,
+    return apiRequest(
+        "/documents/upload",
         {
             method: "POST",
-            body: formData
+            body: formData,
+            isForm: true
         }
     );
+}
 
 
-    const data = await response.json();
+async function analyzeDocument(documentId) {
+
+    return apiRequest(
+        `/analysis/${documentId}`,
+        { method: "POST" }
+    );
+}
 
 
-    if (!response.ok) {
+async function getMyDocuments() {
 
-        throw new Error(
-            data.message ||
-            "Document analysis failed"
-        );
-    }
+    return apiRequest("/documents/my-documents");
+}
 
 
-    return data;
+async function getAnalysis(documentId) {
+
+    return apiRequest(`/analysis/${documentId}`);
+}
+
+
+// =========================
+// Upload then analyze
+// =========================
+
+async function analyzeUploadedFile(file) {
+
+    const uploaded = await uploadDocument(file);
+
+    const analysis = await analyzeDocument(uploaded.document.id);
+
+    return {
+        document: uploaded.document,
+        analysis: analysis.analysis
+    };
 }

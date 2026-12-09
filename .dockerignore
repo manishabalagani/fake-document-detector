@@ -1,0 +1,7 @@
+.git
+**/.venv
+**/__pycache__
+**/node_modules
+**/.env
+backend/uploads
+ml-service/test_documents

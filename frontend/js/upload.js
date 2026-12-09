@@ -1,53 +1,62 @@
-const documentFile = document.getElementById("documentFile");
-const uploadArea = document.getElementById("uploadArea");
+// =========================
+// Document upload page
+// =========================
 
+const documentFile = document.getElementById("documentFile");
 const fileInfo = document.getElementById("fileInfo");
 const fileName = document.getElementById("fileName");
 const fileSize = document.getElementById("fileSize");
-
 const removeFile = document.getElementById("removeFile");
 const analyzeButton = document.getElementById("analyzeButton");
-
 const uploadError = document.getElementById("uploadError");
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
-
-const allowedTypes = [
-    "application/pdf",
-    "image/jpeg",
-    "image/png"
-];
+const ALLOWED_TYPE = "application/pdf";
 
 
 function showError(message) {
 
     uploadError.textContent = message;
-
 }
 
 
 function clearError() {
 
     uploadError.textContent = "";
-
 }
 
 
 function formatFileSize(bytes) {
 
-    if (bytes === 0) {
-        return "0 Bytes";
-    }
-
     if (bytes < 1024) {
-        return bytes + " Bytes";
+        return `${bytes} Bytes`;
     }
 
     if (bytes < 1024 * 1024) {
-        return (bytes / 1024).toFixed(2) + " KB";
+        return `${(bytes / 1024).toFixed(2)} KB`;
     }
 
-    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+
+function resetSelection() {
+
+    documentFile.value = "";
+
+    fileInfo.classList.add("hidden");
+
+    analyzeButton.disabled = true;
+
+    clearError();
+}
+
+
+function isValidPdf(file) {
+
+    const hasPdfName = file.name.toLowerCase().endsWith(".pdf");
+
+    return file.type === ALLOWED_TYPE || hasPdfName;
 }
 
 
@@ -58,41 +67,34 @@ function handleFile(file) {
     if (!file) {
         return;
     }
+
     if (file.size === 0) {
 
-    showError(
-        "This file appears to be empty (0 bytes). Please select the actual document file."
-    );
+        showError("This file is empty. Please choose the real document file.");
 
-    analyzeButton.disabled = true;
-
-    return;
-}
-
-
-    // Check file type
-    if (!allowedTypes.includes(file.type)) {
-
-        showError(
-            "Unsupported file type. Please upload PDF, JPG, JPEG, or PNG."
-        );
+        analyzeButton.disabled = true;
 
         return;
     }
 
+    if (!isValidPdf(file)) {
 
-    // Check file size
+        showError("Unsupported file type. Please upload a PDF document.");
+
+        analyzeButton.disabled = true;
+
+        return;
+    }
+
     if (file.size > MAX_FILE_SIZE) {
 
-        showError(
-            "File is too large. Maximum allowed size is 10 MB."
-        );
+        showError("File is too large. The maximum allowed size is 10 MB.");
+
+        analyzeButton.disabled = true;
 
         return;
     }
 
-
-    // Display file information
     fileName.textContent = file.name;
 
     fileSize.textContent = formatFileSize(file.size);
@@ -100,89 +102,71 @@ function handleFile(file) {
     fileInfo.classList.remove("hidden");
 
     analyzeButton.disabled = false;
-
-    console.log("File selected:", file.name);
 }
 
 
+// =========================
+// Events
+// =========================
+
 documentFile.addEventListener("change", function () {
+
+    handleFile(documentFile.files[0]);
+});
+
+
+removeFile.addEventListener("click", resetSelection);
+
+
+analyzeButton.addEventListener("click", async function () {
 
     const file = documentFile.files[0];
 
-    handleFile(file);
-
-});
-
-
-removeFile.addEventListener("click", function () {
-
-    documentFile.value = "";
-
-    fileInfo.classList.add("hidden");
-
-    analyzeButton.disabled = true;
-
     clearError();
 
-});
-
-
-analyzeButton.addEventListener("click", function () {
-
-    clearError();
-
-    if (!documentFile.files[0]) {
+    if (!file) {
 
         showError("Please select a document first.");
 
         return;
     }
 
-    const file = documentFile.files[0];
+    if (!requireAuth()) {
+        return;
+    }
 
-    console.log("Ready to analyze:", file.name);
-
-    // Save selected filename temporarily
-    sessionStorage.setItem(
-        "selectedDocument",
-        file.name
-    );
-
-    // Go to result page
-    window.location.href = "result.html";
-
-});
-analyzeButton.addEventListener("click", async function () {
+    analyzeButton.disabled = true;
+    analyzeButton.textContent = "Analyzing...";
 
     try {
 
-        analyzeButton.textContent = "Analyzing...";
-        analyzeButton.disabled = true;
+        const result = await analyzeUploadedFile(file);
 
-        // Call backend
-        const result = await analyzeDocument(selectedFile);
-
-        console.log("Backend result:", result);
-
-        // Save result temporarily
         localStorage.setItem(
             "analysisResult",
             JSON.stringify(result)
         );
 
-        // Go to result page
+        sessionStorage.setItem(
+            "selectedDocument",
+            file.name
+        );
+
         window.location.href = "result.html";
 
     } catch (error) {
 
-        console.error(error);
+        console.error("Analysis failed:", error);
 
-        uploadError.textContent =
-            "Unable to analyze the document. Please try again.";
-
-        analyzeButton.textContent =
-            "Analyze Document";
+        showError(error.message);
 
         analyzeButton.disabled = false;
+        analyzeButton.textContent = "Analyze Document";
     }
 });
+
+
+// Require a session when the page opens.
+if (document.body.dataset.requireAuth === "true") {
+    requireAuth();
+}

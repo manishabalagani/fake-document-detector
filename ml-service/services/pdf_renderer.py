@@ -6,8 +6,38 @@ from pdf2image import convert_from_path
 # =========================================================
 # Poppler configuration
 # =========================================================
+#
+# Linux images (the Dockerfile) install Poppler in the
+# system PATH, so no path is needed there.
+#
+# Windows and macOS users can point POPPLER_PATH at their
+# Poppler "bin" directory, for example:
+#
+#     POPPLER_PATH=C:\poppler\Library\bin
+#
+# =========================================================
 
-POPPLER_PATH = r"C:\poppler-26.02.0\Library\bin"
+def resolve_poppler_path():
+    """
+    Return the configured Poppler directory, or None when
+    Poppler is available on the system PATH.
+    """
+
+    import os
+
+    configured = os.environ.get("POPPLER_PATH")
+
+    if not configured:
+        return None
+
+    poppler_path = Path(configured).expanduser()
+
+    if not poppler_path.is_dir():
+        raise FileNotFoundError(
+            f"POPPLER_PATH does not point to a directory: {configured}"
+        )
+
+    return poppler_path
 
 
 # =========================================================
@@ -54,37 +84,7 @@ def render_pdf_pages(
             f"PDF file is empty: {pdf_path}"
         )
 
-    # -----------------------------------------------------
-    # Validate Poppler
-    # -----------------------------------------------------
-
-    poppler_path = Path(POPPLER_PATH)
-
-    if not poppler_path.exists():
-        raise FileNotFoundError(
-            f"Poppler directory not found: "
-            f"{POPPLER_PATH}"
-        )
-
-    pdfinfo = (
-        poppler_path / "pdfinfo.exe"
-    )
-
-    pdftoppm = (
-        poppler_path / "pdftoppm.exe"
-    )
-
-    if not pdfinfo.exists():
-        raise FileNotFoundError(
-            f"pdfinfo.exe not found: "
-            f"{pdfinfo}"
-        )
-
-    if not pdftoppm.exists():
-        raise FileNotFoundError(
-            f"pdftoppm.exe not found: "
-            f"{pdftoppm}"
-        )
+    poppler_path = resolve_poppler_path()
 
     # -----------------------------------------------------
     # Render
@@ -96,8 +96,10 @@ def render_pdf_pages(
             str(pdf_path),
             dpi=dpi,
             fmt="png",
-            poppler_path=str(
-                poppler_path
+            poppler_path=(
+                str(poppler_path)
+                if poppler_path
+                else None
             ),
             thread_count=1
         )
@@ -107,7 +109,8 @@ def render_pdf_pages(
         raise RuntimeError(
             "Failed to render PDF. "
             f"PDF: {pdf_path}. "
-            f"Poppler: {POPPLER_PATH}. "
+            "Poppler is required: install it and add it to PATH, "
+            "or set POPPLER_PATH. "
             f"Original error: {exc}"
         ) from exc
 

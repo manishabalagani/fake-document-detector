@@ -1,4 +1,30 @@
-const { Document } = require("../models");
+const { Document, Analysis } = require("../models");
+
+const FILE_TYPE_LABELS = {
+    "application/pdf": "PDF",
+    "image/jpeg": "JPG",
+    "image/png": "PNG"
+};
+
+const serializeDocument = (document) => {
+    const data = document.toJSON();
+    const analysis = data.Analysis || null;
+
+    delete data.Analysis;
+
+    return {
+        ...data,
+        fileTypeLabel: FILE_TYPE_LABELS[data.fileType] || "FILE",
+        analysis: analysis
+            ? {
+                result: analysis.result,
+                confidence: analysis.confidence,
+                reason: analysis.reason,
+                analyzedAt: analysis.analyzedAt
+            }
+            : null
+    };
+};
 
 const uploadDocument = async (req, res) => {
     try {
@@ -21,7 +47,7 @@ const uploadDocument = async (req, res) => {
         res.status(201).json({
             success: true,
             message: "Document uploaded successfully",
-            document
+            document: serializeDocument(document)
         });
 
     } catch (error) {
@@ -40,6 +66,17 @@ const getMyDocuments = async (req, res) => {
             where: {
                 userId: req.user.id
             },
+            include: [
+                {
+                    model: Analysis,
+                    attributes: [
+                        "result",
+                        "confidence",
+                        "reason",
+                        "analyzedAt"
+                    ]
+                }
+            ],
             order: [
                 ["createdAt", "DESC"]
             ]
@@ -47,7 +84,7 @@ const getMyDocuments = async (req, res) => {
 
         res.json({
             success: true,
-            documents
+            documents: documents.map(serializeDocument)
         });
 
     } catch (error) {

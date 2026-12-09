@@ -1,3 +1,5 @@
+import os
+import shutil
 from pathlib import Path
 
 import pytesseract
@@ -8,15 +10,46 @@ from services.pdf_renderer import render_pdf_pages
 # =========================================================
 # Tesseract configuration
 # =========================================================
+#
+# Resolution order:
+#
+#   1. TESSERACT_CMD environment variable
+#   2. tesseract on PATH (Linux, macOS, Docker)
+#   3. common Windows install location
+#
+# =========================================================
 
-TESSERACT_PATH = Path(
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
+WINDOWS_DEFAULT = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
-if TESSERACT_PATH.exists():
-    pytesseract.pytesseract.tesseract_cmd = str(
-        TESSERACT_PATH
-    )
+
+def resolve_tesseract_command():
+    """
+    Return the Tesseract executable path, or None when
+    Tesseract is not installed.
+    """
+
+    candidates = [
+        os.environ.get("TESSERACT_CMD"),
+        shutil.which("tesseract"),
+        WINDOWS_DEFAULT,
+    ]
+
+    for candidate in candidates:
+
+        if candidate and Path(candidate).is_file():
+            return str(candidate)
+
+    return None
+
+
+TESSERACT_CMD = resolve_tesseract_command()
+
+if TESSERACT_CMD:
+    pytesseract.pytesseract.tesseract_cmd = TESSERACT_CMD
+
+
+def tesseract_available() -> bool:
+    return TESSERACT_CMD is not None
 
 
 # =========================================================
@@ -118,15 +151,15 @@ def perform_pdf_ocr(file_path: str):
             )
         }
 
-    if not TESSERACT_PATH.exists():
+    if not tesseract_available():
 
         return {
             "text": "",
             "confidence": 0,
             "pages_processed": 0,
             "error": (
-                "Tesseract executable not found at: "
-                f"{TESSERACT_PATH}"
+                "Tesseract is not installed. Install Tesseract, "
+                "add it to PATH, or set the TESSERACT_CMD variable."
             )
         }
 

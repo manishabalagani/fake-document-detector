@@ -2,27 +2,27 @@ const { Document, Analysis } = require("../models");
 const { analyzeDocument } = require("../services/analysisService");
 
 const analyze = async (req, res) => {
-    try {
-        const { documentId } = req.params;
+    const { documentId } = req.params;
 
-        const document = await Document.findOne({
-            where: {
-                id: documentId,
-                userId: req.user.id
-            }
-        });
-
-        if (!document) {
-            return res.status(404).json({
-                success: false,
-                message: "Document not found"
-            });
+    const document = await Document.findOne({
+        where: {
+            id: documentId,
+            userId: req.user.id
         }
+    });
 
-        await document.update({
-            status: "processing"
+    if (!document) {
+        return res.status(404).json({
+            success: false,
+            message: "Document not found"
         });
+    }
 
+    await document.update({
+        status: "processing"
+    });
+
+    try {
         const result = await analyzeDocument(document);
 
         const analysis = await Analysis.create({
@@ -36,18 +36,22 @@ const analyze = async (req, res) => {
             status: "completed"
         });
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
             message: "Document analysis completed",
             analysis
         });
 
     } catch (error) {
-        console.error("Analysis error:", error);
+        console.error("Analysis error:", error.message);
 
-        res.status(500).json({
+        await document.update({
+            status: "failed"
+        });
+
+        return res.status(502).json({
             success: false,
-            message: "Document analysis failed"
+            message: error.message || "Document analysis failed"
         });
     }
 };
@@ -72,7 +76,7 @@ const getAnalysis = async (req, res) => {
 
         const analysis = await Analysis.findOne({
             where: {
-                documentId: documentId
+                documentId
             }
         });
 
@@ -85,11 +89,17 @@ const getAnalysis = async (req, res) => {
 
         res.json({
             success: true,
+            document: {
+                id: document.id,
+                originalName: document.originalName,
+                status: document.status,
+                createdAt: document.createdAt
+            },
             analysis
         });
 
     } catch (error) {
-        console.error("Get analysis error:", error);
+        console.error("Get analysis error:", error.message);
 
         res.status(500).json({
             success: false,
